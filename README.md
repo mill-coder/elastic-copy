@@ -24,10 +24,11 @@ Documents are read with `search_after` pagination and written in bulk. Progress,
 - Basic auth (username + password) and API Key auth
 - Connects to Elasticsearch 7.x and 8.x
 
-**Index browser**
-- Lists all indices via `_resolve/index/*` — works without `monitor` privilege
+**Index and data stream browser**
+- Lists all indices and data streams via `_resolve/index/*` — works without `monitor` privilege
 - Shows doc counts and shard sizes when `monitor` is available (graceful fallback otherwise)
 - Filters system and hidden indices by default
+- Data streams shown with a purple badge indicating backing-index count
 
 **Filter builder — Simple mode**
 - Time range with one-click shortcuts: Last 1h, 24h, 7d, 30d, Today, or custom date pickers
@@ -44,8 +45,9 @@ Documents are read with `search_after` pagination and written in bulk. Progress,
 **Copy engine**
 - Stateless `search_after` pagination (no scroll contexts on the server)
 - `_bulk` writes, up to 10 000 documents per request
+- Supports both regular index and data stream targets: auto-detects existing data streams, uses `create` action and omits `_id` for data stream writes
 - Optionally copies the source mapping and settings to create the target index automatically
-- Preserves document `_id` by default
+- Preserves document `_id` by default (no-op for data stream targets)
 - Pause, Resume, and Stop controls
 - Per-batch error reporting without halting the copy
 

@@ -66,16 +66,32 @@ When a document limit is active, the final batch size is dynamically shrunk: `Ma
 
 ### Bulk write: NDJSON
 
-Documents are written via `POST /_bulk` with `Content-Type: application/x-ndjson`. Each document produces two lines:
+Documents are written via `POST /_bulk` with `Content-Type: application/x-ndjson`. Each document produces two lines.
 
+**Regular index target:**
 ```
 {"index":{"_index":"target","_id":"<original-id>"}}
 {"field1":"value1",...}
 ```
+`_id` is included when "Preserve `_id`" is enabled. The `_source` is taken verbatim from the search response; no field filtering or transformation is applied.
 
-`_id` is included by default (preserve mode). The `_source` is taken verbatim from the search response; no field filtering or transformation is applied.
+**Data stream target:**
+```
+{"create":{"_index":"target"}}
+{"@timestamp":"2024-01-01T00:00:00Z","field1":"value1",...}
+```
+Data streams require the `create` action (not `index`) and do not accept a user-supplied `_id` — Elasticsearch auto-generates one. The `_source` is passed verbatim.
 
-Bulk errors are per-document: `bulkResp.errors === true` signals at least one failure. The code iterates `items[].index.error` to count failed vs succeeded docs, logs the first error message, and continues with the next batch.
+Bulk errors are per-document: `bulkResp.errors === true` signals at least one failure. The code checks `items[].index?.error || items[].create?.error` (the key depends on the action used) to count failed vs succeeded docs, logs the first error message, and continues with the next batch.
+
+### Data stream target creation
+
+When the "Copy mapping + settings" option is enabled and the target does not exist:
+
+- **Regular index**: existing behaviour — `GET /<source>` to fetch mapping + settings, `PUT /<target>` to create.
+- **Data stream**: `PUT /_data_stream/<name>` (no body). This requires a matching index template on the target cluster; `elastic-copy` logs a warning but does not create the template.
+
+At the start of `runCopy`, a `GET /_resolve/index/<tgtIdx>` is issued against the target cluster. If the target already exists as a data stream, `tgtIsDS` is forced to `true` regardless of the UI toggle — preventing an attempt to write `index` actions to a data stream.
 
 ### Authentication headers
 
