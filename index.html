@@ -1,0 +1,1536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>elastic-copy</title>
+<style>
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --surface2: #263344;
+  --border: #334155;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-dim: #64748b;
+  --accent: #3b82f6;
+  --accent-dark: #1d4ed8;
+  --success: #22c55e;
+  --error: #ef4444;
+  --warning: #f59e0b;
+  --radius: 8px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* HEADER */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 860px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.logo-icon {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, var(--accent), #6366f1);
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+}
+.logo span { color: var(--text-muted); font-weight: 400; }
+
+/* MAIN */
+main {
+  max-width: 860px;
+  margin: 28px auto 80px;
+  padding: 0 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* STEP CARDS */
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: opacity 0.2s, border-color 0.2s;
+}
+.step.disabled { opacity: 0.38; pointer-events: none; }
+.step.active { border-color: #334155; }
+
+.step-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  cursor: pointer;
+  user-select: none;
+}
+.step.disabled .step-header { cursor: default; }
+
+.step-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+  transition: background 0.2s, color 0.2s;
+}
+.step.active .step-num { background: var(--accent); color: #fff; }
+.step.done .step-num { background: var(--success); color: #fff; }
+
+.step-title { font-weight: 600; font-size: 14px; flex: 1; }
+.step-summary { color: var(--text-muted); font-size: 12px; max-width: 400px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+
+.step-body {
+  display: none;
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--border);
+}
+.step.active .step-body { display: block; }
+
+/* FORM */
+.form-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; flex: 1; }
+label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+input[type="text"], input[type="password"], input[type="number"], select, textarea {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 8px 11px;
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+  transition: border-color 0.15s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input::placeholder { color: var(--text-dim); }
+textarea {
+  resize: vertical;
+  min-height: 90px;
+  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 13px;
+  line-height: 1.6;
+}
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* TOGGLE */
+.toggle-row { display: flex; align-items: center; gap: 9px; margin: 10px 0 4px; }
+.toggle { position: relative; width: 34px; height: 19px; flex-shrink: 0; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--border);
+  border-radius: 10px;
+  transition: background 0.2s;
+}
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  left: 3px;
+  top: 3px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.toggle input:checked + .toggle-slider { background: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(15px); }
+.toggle-label { font-size: 13px; color: var(--text); }
+
+/* BUTTONS */
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 500;
+  padding: 8px 15px;
+  transition: background 0.15s, opacity 0.15s, transform 0.1s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+button:active:not(:disabled) { transform: scale(0.98); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+.btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover:not(:disabled) { background: var(--border); }
+.btn-danger { background: var(--error); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #dc2626; }
+.btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; align-items: center; }
+
+/* SECTION */
+.section { margin-top: 18px; }
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ALERTS */
+.alert {
+  padding: 10px 13px;
+  border-radius: 6px;
+  margin: 10px 0;
+  font-size: 13px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.alert-error  { background: rgba(239,68,68,.1);  border: 1px solid rgba(239,68,68,.25);  color: #fca5a5; }
+.alert-success{ background: rgba(34,197,94,.1);  border: 1px solid rgba(34,197,94,.25);  color: #86efac; }
+.alert-info   { background: rgba(59,130,246,.1); border: 1px solid rgba(59,130,246,.25); color: #93c5fd; }
+.alert-warning{ background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.25); color: #fcd34d; }
+
+/* INDEX TABLE */
+.search-box { position: relative; margin-bottom: 10px; }
+.search-box input { padding-left: 34px; }
+.search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-dim); pointer-events: none; font-size: 14px; }
+.table-wrap {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  max-height: 320px;
+  overflow-y: auto;
+}
+table { width: 100%; border-collapse: collapse; }
+th {
+  background: var(--bg);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 8px 12px;
+  text-align: left;
+  position: sticky;
+  top: 0;
+  border-bottom: 1px solid var(--border);
+}
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tbody tr { cursor: pointer; transition: background 0.1s; }
+tbody tr:hover { background: var(--surface2); }
+tbody tr.selected { background: rgba(59,130,246,.13); }
+tbody tr.selected td { color: #93c5fd; }
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-green  { background: rgba(34,197,94,.15);  color: var(--success); }
+.badge-yellow { background: rgba(245,158,11,.15); color: var(--warning); }
+.badge-red    { background: rgba(239,68,68,.15);  color: var(--error); }
+
+/* PROGRESS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 4px 0 14px;
+}
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 10px;
+  text-align: center;
+}
+.stat-value { font-size: 22px; font-weight: 700; }
+.stat-label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 3px; }
+
+.progress-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  height: 10px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 20px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-fill.done { background: var(--success); }
+.progress-fill.stopped { background: var(--warning); }
+.progress-fill.errored { background: var(--error); }
+.progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-top: 5px; }
+
+/* LOG */
+.log-area {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: 'Cascadia Code', 'JetBrains Mono', monospace;
+  font-size: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 14px;
+  line-height: 1.7;
+}
+.log-line { color: var(--text-muted); }
+.log-line.err { color: #fca5a5; }
+.log-line.ok  { color: #86efac; }
+.log-line.inf { color: #93c5fd; }
+
+/* MISC */
+.mono { font-family: 'Cascadia Code', 'JetBrains Mono', monospace; font-size: 13px; }
+code {
+  background: var(--bg);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+.cors-note {
+  background: rgba(245,158,11,.06);
+  border: 1px solid rgba(245,158,11,.2);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 18px;
+  line-height: 1.8;
+}
+.cors-note strong { color: var(--warning); }
+hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* preview doc */
+.doc-preview {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  font-family: 'Cascadia Code', 'JetBrains Mono', monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--text-muted);
+  max-height: 160px;
+  overflow-y: auto;
+}
+.doc-id { color: var(--accent); font-weight: 600; margin-bottom: 4px; font-size: 11px; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+/* FILTER TABS */
+.filter-tabs { display: flex; gap: 3px; }
+.tab-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 3px 12px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.tab-btn.active { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+.tab-btn:hover:not(.active) { border-color: var(--text-muted); color: var(--text); }
+
+/* SHORTCUT PILLS */
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 4px 13px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+}
+.pill:hover:not(.active) { border-color: var(--text-muted); color: var(--text); }
+.pill.active { background: rgba(59,130,246,.15); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+/* FILTER SUB-SECTIONS */
+.filter-sub { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.filter-sub:first-child { margin-top: 8px; padding-top: 0; border-top: none; }
+.filter-sub-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* CRITERION ROWS */
+.criterion-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+.crit-field { flex: 1; min-width: 0; }
+.crit-eq { flex-shrink: 0; font-size: 11px; font-weight: 600; color: var(--text-dim); padding: 0 2px; }
+.crit-value { flex: 1.2; min-width: 0; }
+.crit-rm {
+  background: none;
+  border: none;
+  color: var(--text-dim);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  font-family: inherit;
+}
+.crit-rm:hover { color: var(--error); background: rgba(239,68,68,.1); }
+
+/* LIVE COUNT BAR */
+.live-count-bar {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+#live-count-val {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  transition: color 0.3s;
+  line-height: 1;
+}
+#live-count-val.ready { color: var(--accent); }
+#live-count-val.zero  { color: var(--warning); }
+.live-count-label { font-size: 13px; color: var(--text-dim); }
+.count-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+  align-self: center;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">&#9889;</div>
+      elastic-copy <span>/ data replicator</span>
+    </div>
+    <div id="conn-status" style="font-size:12px;color:var(--text-dim)">Not connected</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── STEP 1: CLUSTERS ── -->
+  <div class="step active" id="step-1">
+    <div class="step-header" onclick="navStep(1)">
+      <div class="step-num" id="snum-1">1</div>
+      <div class="step-title">Configure Clusters</div>
+      <div class="step-summary" id="ssum-1"></div>
+    </div>
+    <div class="step-body">
+
+      <div class="section">
+        <div class="section-label">Source Cluster</div>
+        <div class="form-row">
+          <div class="form-group" style="flex:2">
+            <label>URL</label>
+            <input type="text" id="src-url" placeholder="http://localhost:9200" value="http://localhost:9200">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="src-user" placeholder="elastic (optional)">
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="src-pass" placeholder="optional">
+          </div>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="src-apikey"><span class="toggle-slider"></span></label>
+          <span class="toggle-label" style="font-size:12px;color:var(--text-muted)">Use API Key (username = key ID, password = key value)</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Target Cluster</div>
+        <div class="toggle-row" style="margin-top:0">
+          <label class="toggle"><input type="checkbox" id="tgt-same" checked onchange="onTargetSameChange()"><span class="toggle-slider"></span></label>
+          <span class="toggle-label">Same as source</span>
+        </div>
+        <div id="tgt-config" style="display:none">
+          <div class="form-row" style="margin-top:10px">
+            <div class="form-group" style="flex:2">
+              <label>URL</label>
+              <input type="text" id="tgt-url" placeholder="http://target-host:9200">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="tgt-user" placeholder="elastic (optional)">
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="tgt-pass" placeholder="optional">
+            </div>
+          </div>
+          <div class="toggle-row">
+            <label class="toggle"><input type="checkbox" id="tgt-apikey"><span class="toggle-slider"></span></label>
+            <span class="toggle-label" style="font-size:12px;color:var(--text-muted)">Use API Key</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="err-connect"></div>
+
+      <div class="btn-row">
+        <button class="btn-primary" onclick="handleConnect()" id="btn-connect">&#128279; Connect</button>
+      </div>
+
+      <div class="cors-note">
+        <strong>&#9888; CORS required</strong> when opening via <code>file://</code>. Add to <code>elasticsearch.yml</code>:<br>
+        <code>http.cors.enabled: true</code><br>
+        <code>http.cors.allow-origin: "*"</code><br>
+        <code>http.cors.allow-headers: "Authorization,Content-Type,Content-Length"</code><br><br>
+        Or bypass CORS in Chrome: <code>google-chrome --disable-web-security --user-data-dir=/tmp/ec-dev</code>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 2: SELECT INDEX ── -->
+  <div class="step disabled" id="step-2">
+    <div class="step-header" onclick="navStep(2)">
+      <div class="step-num" id="snum-2">2</div>
+      <div class="step-title">Select Source Index</div>
+      <div class="step-summary" id="ssum-2"></div>
+    </div>
+    <div class="step-body">
+      <div class="search-box">
+        <span class="search-icon">&#128269;</span>
+        <input type="text" id="idx-search" placeholder="Filter indices…" oninput="filterIndices()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Index</th>
+              <th style="width:110px">Docs</th>
+              <th style="width:90px">Size</th>
+              <th style="width:80px">Status</th>
+            </tr>
+          </thead>
+          <tbody id="idx-tbody">
+            <tr><td colspan="4" style="color:var(--text-dim);text-align:center;padding:20px">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div id="err-index"></div>
+      <div class="btn-row">
+        <button class="btn-primary" onclick="handleSelectIndex()" id="btn-sel-idx" disabled>Select &#8594;</button>
+        <button class="btn-secondary" onclick="loadIndices()">&#8635; Refresh</button>
+        <label class="toggle-row" style="margin:0;cursor:pointer">
+          <label class="toggle"><input type="checkbox" id="show-system" onchange="filterIndices()"><span class="toggle-slider"></span></label>
+          <span style="font-size:12px;color:var(--text-muted)">Show system indices</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: CONFIGURE ── -->
+  <div class="step disabled" id="step-3">
+    <div class="step-header" onclick="navStep(3)">
+      <div class="step-num" id="snum-3">3</div>
+      <div class="step-title">Configure Copy</div>
+      <div class="step-summary" id="ssum-3"></div>
+    </div>
+    <div class="step-body">
+
+      <div class="section">
+        <div class="section-label">Target Index</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Target Index Name</label>
+            <input type="text" id="tgt-index" placeholder="my-index-copy">
+          </div>
+        </div>
+        <div class="toggle-row" style="margin-top:4px">
+          <label class="toggle"><input type="checkbox" id="copy-mapping" checked><span class="toggle-slider"></span></label>
+          <span class="toggle-label" style="font-size:13px">Copy mapping + settings from source (if target does not exist)</span>
+        </div>
+        <div class="toggle-row">
+          <label class="toggle"><input type="checkbox" id="preserve-ids" checked><span class="toggle-slider"></span></label>
+          <span class="toggle-label" style="font-size:13px">Preserve document <code>_id</code></span>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label" style="display:flex;align-items:center;justify-content:space-between">
+          Document Filter
+          <span class="filter-tabs">
+            <button class="tab-btn active" onclick="setFilterMode('simple')" id="tab-simple">Simple</button>
+            <button class="tab-btn" onclick="setFilterMode('advanced')" id="tab-advanced">JSON</button>
+          </span>
+        </div>
+
+        <!-- SIMPLE MODE -->
+        <div id="filter-simple">
+          <div class="filter-sub">
+            <div class="filter-sub-label">Time Range</div>
+            <div class="pill-row">
+              <button class="pill active" onclick="setTimeShortcut('none')"   id="pill-none">None</button>
+              <button class="pill"        onclick="setTimeShortcut('1h')"    id="pill-1h">Last 1h</button>
+              <button class="pill"        onclick="setTimeShortcut('24h')"   id="pill-24h">Last 24h</button>
+              <button class="pill"        onclick="setTimeShortcut('7d')"    id="pill-7d">Last 7d</button>
+              <button class="pill"        onclick="setTimeShortcut('30d')"   id="pill-30d">Last 30d</button>
+              <button class="pill"        onclick="setTimeShortcut('today')" id="pill-today">Today</button>
+              <button class="pill"        onclick="setTimeShortcut('custom')" id="pill-custom">Custom&hellip;</button>
+            </div>
+            <div id="time-detail" style="display:none;margin-top:12px">
+              <div class="form-row">
+                <div class="form-group" style="max-width:280px">
+                  <label>Time Field</label>
+                  <input type="text" id="time-field" list="time-field-dl" value="@timestamp" placeholder="@timestamp" oninput="scheduleCountRefresh()">
+                  <datalist id="time-field-dl"></datalist>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>From</label>
+                  <input type="datetime-local" id="time-from" oninput="markCustomPill();scheduleCountRefresh()">
+                </div>
+                <div class="form-group">
+                  <label>To</label>
+                  <input type="datetime-local" id="time-to" oninput="markCustomPill();scheduleCountRefresh()">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-sub">
+            <div class="filter-sub-label">Document Limit</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <label class="toggle"><input type="checkbox" id="max-docs-on" onchange="onMaxDocsToggle()"><span class="toggle-slider"></span></label>
+              <span style="font-size:13px">Stop after</span>
+              <input type="number" id="max-docs-val" value="10000" min="1" max="2000000000" style="width:120px" disabled>
+              <span style="font-size:13px;color:var(--text-muted)">documents</span>
+            </div>
+          </div>
+
+          <div class="filter-sub">
+            <div class="filter-sub-label">
+              <span>Field Criteria <span style="font-weight:400;font-size:10px;color:var(--text-dim);text-transform:none;letter-spacing:0">&nbsp;all with AND &mdash; <code style="text-transform:none;font-family:monospace">match</code> query</span></span>
+              <button class="btn-secondary" style="padding:3px 10px;font-size:12px" onclick="addCriterion()">+ Add</button>
+            </div>
+            <datalist id="field-dl"></datalist>
+            <div id="criteria-list"></div>
+            <div id="no-criteria" style="color:var(--text-dim);font-size:12px;padding:4px 0">No criteria added &mdash; all documents will match.</div>
+          </div>
+        </div>
+
+        <!-- ADVANCED MODE -->
+        <div id="filter-advanced" style="display:none;margin-top:12px">
+          <div class="form-group">
+            <label>Query DSL &mdash; the <code style="background:var(--bg);padding:1px 5px;border-radius:3px;font-family:monospace;font-size:11px">query</code> object</label>
+            <textarea id="query-json" rows="6" spellcheck="false" oninput="scheduleCountRefresh()">{"match_all": {}}</textarea>
+          </div>
+          <div id="err-query" style="font-size:12px;color:var(--error);margin-top:4px"></div>
+        </div>
+      </div>
+
+      <div class="live-count-bar" id="live-count-bar">
+        <div id="live-count-spinner" class="count-spinner" style="display:none"></div>
+        <span id="live-count-val">—</span>
+        <span class="live-count-label">documents match current filter</span>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Options</div>
+        <div class="form-row">
+          <div class="form-group" style="max-width:240px">
+            <label>Batch Size <span style="font-weight:400;color:var(--text-dim)">(1–10 000, ES default max)</span></label>
+            <input type="number" id="batch-size" value="10000" min="1" max="10000">
+          </div>
+        </div>
+      </div>
+
+      <div id="err-cfg"></div>
+
+      <div class="btn-row">
+        <button class="btn-primary" onclick="handleStartCopy()" id="btn-start">&#9654; Start Copy</button>
+        <button class="btn-secondary" onclick="handlePreview()" id="btn-preview">&#128065; Preview (10 docs)</button>
+        <button class="btn-secondary" onclick="navStep(2)">&#8592; Back</button>
+      </div>
+
+      <div id="preview-area" style="display:none">
+        <hr>
+        <div class="section-label" style="margin-bottom:10px">Preview</div>
+        <div id="preview-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── STEP 4: PROGRESS ── -->
+  <div class="step disabled" id="step-4">
+    <div class="step-header" onclick="navStep(4)">
+      <div class="step-num" id="snum-4">4</div>
+      <div class="step-title">Copy Progress</div>
+      <div class="step-summary" id="ssum-4"></div>
+    </div>
+    <div class="step-body">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-total" style="color:var(--text-muted)">—</div>
+          <div class="stat-label">Total</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-copied" style="color:var(--success)">0</div>
+          <div class="stat-label">Copied</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-errors" style="color:var(--error)">0</div>
+          <div class="stat-label">Errors</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-speed" style="color:var(--text-muted)">—</div>
+          <div class="stat-label">Docs/sec</div>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="prog-pct">0%</span>
+        <span id="prog-eta"></span>
+      </div>
+
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn-secondary" onclick="handlePause()" id="btn-pause" disabled>&#9646;&#9646; Pause</button>
+        <button class="btn-danger"    onclick="handleStop()"  id="btn-stop"  disabled>&#9632; Stop</button>
+        <button class="btn-secondary" onclick="handleNewCopy()" id="btn-new" style="display:none">&#8635; New Copy</button>
+      </div>
+
+      <div class="log-area" id="log-area"></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const S = {
+  src: { url: '', user: '', pass: '', apiKey: false },
+  tgt: { url: '', user: '', pass: '', apiKey: false, same: true },
+  maxStep: 1,
+  selIndex: null,
+  allIndices: [],
+  // filter state
+  filterMode: 'simple',
+  timeShortcut: 'none',
+  sampleFields: [],
+  criteria: [],
+  // copy runtime
+  running: false,
+  paused: false,
+  abort: false,
+  total: 0,
+  copied: 0,
+  errors: 0,
+  t0: null,
+};
+
+// ─────────────────────────────────────────────
+// STEP NAVIGATION
+// ─────────────────────────────────────────────
+function navStep(n) {
+  const el = document.getElementById('step-' + n);
+  if (el.classList.contains('disabled')) return;
+  if (el.classList.contains('active')) return;
+  for (let i = 1; i <= 4; i++) document.getElementById('step-' + i).classList.remove('active');
+  el.classList.add('active');
+  S.maxStep = Math.max(S.maxStep, n);
+}
+
+function unlockAndGo(n) {
+  S.maxStep = Math.max(S.maxStep, n);
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active');
+    if (i <= n) el.classList.remove('disabled');
+    else el.classList.add('disabled');
+  }
+  document.getElementById('step-' + n).classList.add('active');
+}
+
+function markDone(n, summary) {
+  const el = document.getElementById('step-' + n);
+  el.classList.add('done');
+  el.classList.remove('active');
+  document.getElementById('snum-' + n).textContent = '✓';
+  if (summary) document.getElementById('ssum-' + n).textContent = summary;
+}
+
+// ─────────────────────────────────────────────
+// ES API HELPERS
+// ─────────────────────────────────────────────
+function cluster(which) {
+  const c = S[which];
+  return { url: c.url.replace(/\/+$/, ''), user: c.user, pass: c.pass, apiKey: c.apiKey };
+}
+
+function authHeader(c) {
+  if (!c.user) return {};
+  if (c.apiKey) return { 'Authorization': 'ApiKey ' + btoa(c.user + ':' + c.pass) };
+  return { 'Authorization': 'Basic ' + btoa(c.user + ':' + c.pass) };
+}
+
+async function esReq(c, method, path, body) {
+  const hdrs = { 'Content-Type': 'application/json', ...authHeader(c) };
+  const r = await fetch(c.url + path, {
+    method,
+    headers: hdrs,
+    body: body != null ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { const j = await r.json(); msg = j.error?.reason || j.error || msg; } catch(_) {}
+    throw new Error(r.status + ' ' + msg);
+  }
+  return r.json();
+}
+
+async function esBulk(c, ndjson) {
+  const hdrs = { 'Content-Type': 'application/x-ndjson', ...authHeader(c) };
+  const r = await fetch(c.url + '/_bulk', { method: 'POST', headers: hdrs, body: ndjson });
+  if (!r.ok) {
+    const text = await r.text();
+    throw new Error('Bulk ' + r.status + ': ' + text.slice(0, 200));
+  }
+  return r.json();
+}
+
+async function esHead(c, path) {
+  const r = await fetch(c.url + path, { method: 'HEAD', headers: authHeader(c) });
+  return r.status;
+}
+
+// ─────────────────────────────────────────────
+// STEP 1 — CONNECT
+// ─────────────────────────────────────────────
+function onTargetSameChange() {
+  document.getElementById('tgt-config').style.display =
+    document.getElementById('tgt-same').checked ? 'none' : 'block';
+}
+
+async function handleConnect() {
+  const btn = document.getElementById('btn-connect');
+  setBtn(btn, '...', true);
+  clearErr('err-connect');
+
+  S.src.url     = val('src-url');
+  S.src.user    = val('src-user');
+  S.src.pass    = val('src-pass');
+  S.src.apiKey  = checked('src-apikey');
+
+  const same = checked('tgt-same');
+  S.tgt.same = same;
+  if (same) {
+    Object.assign(S.tgt, { ...S.src, same: true });
+  } else {
+    S.tgt.url    = val('tgt-url');
+    S.tgt.user   = val('tgt-user');
+    S.tgt.pass   = val('tgt-pass');
+    S.tgt.apiKey = checked('tgt-apikey');
+  }
+
+  if (!S.src.url) { showErr('err-connect', 'Source URL is required.'); setBtn(btn, '&#128279; Connect', false); return; }
+
+  try {
+    const src = cluster('src');
+    const si = await esReq(src, 'GET', '/');
+    const srcLabel = (si.name || si.cluster_name || 'source') + ' v' + (si.version?.number || '?');
+
+    let tgtLabel = '(same)';
+    if (!same) {
+      const tgt = cluster('tgt');
+      const ti = await esReq(tgt, 'GET', '/');
+      tgtLabel = (ti.name || ti.cluster_name || 'target') + ' v' + (ti.version?.number || '?');
+    }
+
+    document.getElementById('conn-status').innerHTML = '<span style="color:var(--success)">&#9679; Connected</span>';
+    markDone(1, srcLabel + (same ? '' : ' → ' + tgtLabel));
+    await loadIndices();
+    unlockAndGo(2);
+  } catch (e) {
+    showErr('err-connect', 'Connection failed: ' + e.message);
+  }
+
+  setBtn(btn, '&#128279; Connect', false);
+}
+
+// ─────────────────────────────────────────────
+// STEP 2 — INDEX SELECTION
+// ─────────────────────────────────────────────
+async function loadIndices() {
+  clearErr('err-index');
+  const tbody = document.getElementById('idx-tbody');
+  tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;padding:20px">Loading…</td></tr>';
+  try {
+    const src = cluster('src');
+
+    // _resolve/index only needs view_index_metadata (or read) — works without monitor
+    const resolveResp = await esReq(src, 'GET', '/_resolve/index/*?expand_wildcards=all');
+    const resolved = resolveResp.indices || [];
+
+    // _cat/indices gives doc counts & sizes but requires monitor — silently skip on error
+    let statsMap = {};
+    try {
+      const cat = await esReq(src, 'GET', '/_cat/indices?format=json&h=index,docs.count,store.size,status&s=index');
+      for (const i of cat) statsMap[i.index] = i;
+    } catch (_) { /* monitor privilege unavailable — stats will show — */ }
+
+    S.allIndices = resolved.map(i => ({
+      index: i.name,
+      attributes: i.attributes || [],
+      'docs.count': statsMap[i.name]?.['docs.count'] ?? null,
+      'store.size': statsMap[i.name]?.['store.size'] ?? null,
+      status: statsMap[i.name]?.status ?? null,
+    }));
+
+    filterIndices();
+  } catch (e) {
+    tbody.innerHTML = '';
+    showErr('err-index', 'Failed to load indices: ' + e.message);
+  }
+}
+
+function filterIndices() {
+  const q = val('idx-search').toLowerCase();
+  const showSys = checked('show-system');
+  const list = S.allIndices.filter(i => {
+    const attrs = i.attributes;
+    if (!showSys && (attrs.includes('system') || attrs.includes('hidden') || i.index.startsWith('.'))) return false;
+    return !q || i.index.toLowerCase().includes(q);
+  });
+  const tbody = document.getElementById('idx-tbody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--text-dim);text-align:center;padding:20px">No indices found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(i => {
+    const attrs = i.attributes;
+    let badge;
+    if      (i.status === 'green')          badge = '<span class="badge badge-green">green</span>';
+    else if (i.status === 'yellow')         badge = '<span class="badge badge-yellow">yellow</span>';
+    else if (i.status === 'red')            badge = '<span class="badge badge-red">red</span>';
+    else if (attrs.includes('open'))        badge = '<span class="badge badge-green">open</span>';
+    else if (attrs.includes('closed'))      badge = '<span class="badge badge-red">closed</span>';
+    else                                    badge = '<span style="color:var(--text-dim)">—</span>';
+
+    const sel = S.selIndex === i.index ? 'selected' : '';
+    return `<tr class="${sel}" onclick="selectIndex('${esc(i.index)}')">
+      <td class="mono">${esc(i.index)}</td>
+      <td>${i['docs.count'] != null ? fmt(i['docs.count']) : '—'}</td>
+      <td>${i['store.size'] || '—'}</td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function selectIndex(name) {
+  S.selIndex = name;
+  filterIndices();
+  document.getElementById('btn-sel-idx').disabled = false;
+}
+
+function handleSelectIndex() {
+  if (!S.selIndex) return;
+  markDone(2, S.selIndex);
+  document.getElementById('tgt-index').value = S.selIndex + '-copy';
+  // Reset filter state for the new index
+  S.criteria = [];
+  S.filterMode = 'simple';
+  S.timeShortcut = 'none';
+  setFilterMode('simple');
+  setTimeShortcut('none');
+  renderCriteria();
+  unlockAndGo(3);
+  fetchSampleFields(); // async — populates field datalists when ready
+  refreshCount();      // immediate: show total count for the new index
+}
+
+// ─────────────────────────────────────────────
+// STEP 3 — CONFIGURE / FILTER
+// ─────────────────────────────────────────────
+// ─────────────────────────────────────────────
+// LIVE COUNT
+// ─────────────────────────────────────────────
+let _countTimer = null;
+let _countSeq   = 0;
+
+function scheduleCountRefresh() {
+  clearTimeout(_countTimer);
+  _countTimer = setTimeout(refreshCount, 550);
+}
+
+async function refreshCount() {
+  if (!S.selIndex || !S.src.url) return;
+  const seq = ++_countSeq;
+
+  const valEl     = document.getElementById('live-count-val');
+  const spinner   = document.getElementById('live-count-spinner');
+  spinner.style.display = 'block';
+  valEl.className = '';
+  valEl.textContent = '…';
+
+  const query = getQuery();
+  if (!query) {
+    spinner.style.display = 'none';
+    valEl.textContent = '—';
+    return;
+  }
+
+  try {
+    const src = cluster('src');
+    const resp = await esReq(src, 'POST', '/' + S.selIndex + '/_count', { query });
+    if (seq !== _countSeq) return; // superseded
+    const n = resp.count ?? 0;
+    spinner.style.display = 'none';
+    valEl.textContent = fmt(n);
+    valEl.className = n === 0 ? 'zero' : 'ready';
+  } catch (_) {
+    if (seq !== _countSeq) return;
+    spinner.style.display = 'none';
+    valEl.textContent = '—';
+    valEl.className = '';
+  }
+}
+
+function setFilterMode(mode) {
+  S.filterMode = mode;
+  document.getElementById('filter-simple').style.display   = mode === 'simple'   ? 'block' : 'none';
+  document.getElementById('filter-advanced').style.display = mode === 'advanced' ? 'block' : 'none';
+  document.getElementById('tab-simple').classList.toggle('active', mode === 'simple');
+  document.getElementById('tab-advanced').classList.toggle('active', mode === 'advanced');
+  scheduleCountRefresh();
+}
+
+function setTimeShortcut(key) {
+  S.timeShortcut = key;
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('pill-' + key).classList.add('active');
+  document.getElementById('time-detail').style.display = key === 'none' ? 'none' : 'block';
+  if (key === 'custom') return; // let user fill manually
+  const now = new Date();
+  const toLocal = d => {
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) +
+           'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  };
+  const offsets = { '1h': 3600000, '24h': 86400000, '7d': 604800000, '30d': 2592000000 };
+  const from = key === 'today'
+    ? new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    : new Date(now.getTime() - (offsets[key] || 0));
+  document.getElementById('time-from').value = toLocal(from);
+  document.getElementById('time-to').value   = toLocal(now);
+  scheduleCountRefresh();
+}
+
+function markCustomPill() {
+  S.timeShortcut = 'custom';
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+  document.getElementById('pill-custom').classList.add('active');
+}
+
+function onMaxDocsToggle() {
+  document.getElementById('max-docs-val').disabled = !checked('max-docs-on');
+}
+
+function addCriterion() {
+  S.criteria.push({ field: S.sampleFields[0] || '', value: '' });
+  renderCriteria();
+  scheduleCountRefresh();
+}
+
+function removeCriterion(idx) {
+  S.criteria.splice(idx, 1);
+  renderCriteria();
+  scheduleCountRefresh();
+}
+
+function setCritField(idx, v) { S.criteria[idx].field = v; scheduleCountRefresh(); }
+function setCritValue(idx, v) { S.criteria[idx].value = v; scheduleCountRefresh(); }
+
+function renderCriteria() {
+  const list  = document.getElementById('criteria-list');
+  const empty = document.getElementById('no-criteria');
+  if (!S.criteria.length) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = S.criteria.map((c, i) => `
+    <div class="criterion-row">
+      <input class="crit-field" type="text" list="field-dl" placeholder="field name"
+             value="${esc(c.field)}" oninput="setCritField(${i}, this.value)">
+      <span class="crit-eq">=</span>
+      <input class="crit-value" type="text" placeholder="value"
+             value="${esc(c.value)}" oninput="setCritValue(${i}, this.value)">
+      <button class="crit-rm" onclick="removeCriterion(${i})" title="Remove">&times;</button>
+    </div>
+  `).join('');
+}
+
+async function fetchSampleFields() {
+  S.sampleFields = [];
+  try {
+    const src = cluster('src');
+    const resp = await esReq(src, 'POST', '/' + S.selIndex + '/_search', {
+      query: { match_all: {} }, size: 20, _source: true,
+    });
+    const fieldSet = new Set();
+    for (const h of (resp.hits?.hits || [])) flattenFields(h._source || {}, '', fieldSet, 0);
+    S.sampleFields = [...fieldSet].sort();
+
+    const opts = S.sampleFields.map(f => `<option value="${esc(f)}">`).join('');
+    document.getElementById('field-dl').innerHTML = opts;
+
+    // Time field suggestions: prefer obvious temporal fields
+    const temporal = S.sampleFields.filter(f => /timestamp|@timestamp|created|updated|date|time/i.test(f));
+    const rest     = S.sampleFields.filter(f => !temporal.includes(f));
+    document.getElementById('time-field-dl').innerHTML =
+      [...temporal, ...rest].map(f => `<option value="${esc(f)}">`).join('');
+    if (temporal.length && !document.getElementById('time-field').value) {
+      document.getElementById('time-field').value = temporal[0];
+    }
+
+    renderCriteria(); // refresh any existing rows with new datalist
+  } catch (_) { /* silently ignore — user can type field names manually */ }
+}
+
+function flattenFields(obj, prefix, set, depth) {
+  if (depth > 2 || !obj || typeof obj !== 'object' || Array.isArray(obj)) return;
+  for (const [k, v] of Object.entries(obj)) {
+    const path = prefix ? prefix + '.' + k : k;
+    set.add(path);
+    flattenFields(v, path, set, depth + 1);
+  }
+}
+
+function getQuery() {
+  if (S.filterMode === 'advanced') {
+    const raw = val('query-json');
+    try {
+      document.getElementById('err-query').textContent = '';
+      return JSON.parse(raw);
+    } catch (e) {
+      document.getElementById('err-query').textContent = 'Invalid JSON: ' + e.message;
+      return null;
+    }
+  }
+
+  // Simple mode: assemble bool/must clauses
+  const musts = [];
+
+  if (S.timeShortcut !== 'none') {
+    const tf   = document.getElementById('time-field').value.trim() || '@timestamp';
+    const from = document.getElementById('time-from').value;
+    const to   = document.getElementById('time-to').value;
+    const range = {};
+    if (from) range.gte = from.replace('T', ' ');
+    if (to)   range.lte = to.replace('T', ' ');
+    if (Object.keys(range).length) musts.push({ range: { [tf]: range } });
+  }
+
+  for (const c of S.criteria) {
+    if (c.field.trim() && c.value.trim() !== '') {
+      musts.push({ match: { [c.field.trim()]: c.value.trim() } });
+    }
+  }
+
+  if (!musts.length) return { match_all: {} };
+  if (musts.length === 1) return musts[0];
+  return { bool: { must: musts } };
+}
+
+async function handlePreview() {
+  const query = getQuery();
+  if (!query) return;
+  clearErr('err-cfg');
+  const btn = document.getElementById('btn-preview');
+  setBtn(btn, '&#128065; Loading…', true);
+
+  try {
+    const src = cluster('src');
+    const resp = await esReq(src, 'POST', '/' + S.selIndex + '/_search', { query, size: 10 });
+    const hits = resp.hits?.hits || [];
+    const total = resp.hits?.total?.value ?? resp.hits?.total ?? 0;
+
+    const area = document.getElementById('preview-area');
+    const content = document.getElementById('preview-content');
+    area.style.display = 'block';
+
+    if (!hits.length) {
+      content.innerHTML = '<div class="alert alert-info">No documents matched.</div>';
+    } else {
+      content.innerHTML = `<div class="alert alert-info" style="margin-bottom:10px">
+        Showing ${hits.length} of <strong>${fmt(total)}</strong> matching documents</div>` +
+        hits.map(h => `<div class="doc-preview"><div class="doc-id">${esc(h._id)}</div>${esc(JSON.stringify(h._source, null, 2))}</div>`).join('');
+    }
+  } catch (e) {
+    showErr('err-cfg', 'Preview failed: ' + e.message);
+  }
+
+  setBtn(btn, '&#128065; Preview (10 docs)', false);
+}
+
+async function handleStartCopy() {
+  const query = getQuery();
+  if (!query) return;
+
+  const tgtIdx = val('tgt-index').trim();
+  if (!tgtIdx) { showErr('err-cfg', 'Target index name is required.'); return; }
+
+  const batchSize   = Math.min(10000, Math.max(1, parseInt(val('batch-size'), 10) || 10000));
+  const preserveIds = checked('preserve-ids');
+  const copyMapping = checked('copy-mapping');
+  const maxDocs     = checked('max-docs-on')
+    ? Math.max(1, parseInt(document.getElementById('max-docs-val').value, 10) || 10000)
+    : Infinity;
+
+  clearErr('err-cfg');
+  markDone(3, S.selIndex + ' → ' + tgtIdx);
+  unlockAndGo(4);
+
+  await runCopy({ query, tgtIdx, batchSize, preserveIds, copyMapping, maxDocs });
+}
+
+// ─────────────────────────────────────────────
+// STEP 4 — COPY EXECUTION
+// ─────────────────────────────────────────────
+function addLog(msg, cls) {
+  const area = document.getElementById('log-area');
+  const d = document.createElement('div');
+  d.className = 'log-line' + (cls ? ' ' + cls : '');
+  const ts = new Date().toLocaleTimeString();
+  d.textContent = '[' + ts + '] ' + msg;
+  area.appendChild(d);
+  area.scrollTop = area.scrollHeight;
+}
+
+function updateStats() {
+  const { total, copied, errors, t0 } = S;
+  const pct = total > 0 ? Math.min(100, Math.round(copied / total * 100)) : 0;
+
+  document.getElementById('stat-total').textContent  = total > 0 ? fmt(total) : '—';
+  document.getElementById('stat-copied').textContent = fmt(copied);
+  document.getElementById('stat-errors').textContent = fmt(errors);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  if (t0 && copied > 0) {
+    const elapsed = (Date.now() - t0) / 1000;
+    const speed = Math.round(copied / elapsed);
+    document.getElementById('stat-speed').textContent = fmt(speed);
+    if (total > copied && speed > 0) {
+      const rem = Math.round((total - copied) / speed);
+      document.getElementById('prog-eta').textContent = 'ETA ' + fmtDur(rem);
+    }
+  }
+}
+
+async function runCopy({ query, tgtIdx, batchSize, preserveIds, copyMapping, maxDocs = Infinity }) {
+  Object.assign(S, { running: true, paused: false, abort: false, copied: 0, errors: 0, total: 0, t0: Date.now() });
+  updateStats();
+
+  const pauseBtn = document.getElementById('btn-pause');
+  const stopBtn  = document.getElementById('btn-stop');
+  pauseBtn.disabled = false;
+  stopBtn.disabled  = false;
+  document.getElementById('btn-new').style.display = 'none';
+  document.getElementById('log-area').innerHTML = '';
+
+  const src = cluster('src');
+  const tgt = cluster('tgt');
+
+  // Count
+  try {
+    const cr = await esReq(src, 'POST', '/' + S.selIndex + '/_count', { query });
+    const raw = cr.count || 0;
+    S.total = maxDocs < Infinity ? Math.min(raw, maxDocs) : raw;
+    addLog('Found ' + fmt(raw) + ' matching documents' +
+      (maxDocs < Infinity ? ' (limit: ' + fmt(maxDocs) + ')' : '') + '.', 'inf');
+    updateStats();
+  } catch (e) {
+    addLog('Could not get document count: ' + e.message, 'err');
+  }
+
+  // Create target index with mapping
+  if (copyMapping) {
+    try {
+      const status = await esHead(tgt, '/' + tgtIdx);
+      if (status === 404) {
+        addLog('Target index "' + tgtIdx + '" not found — fetching mapping from source…', 'inf');
+        const mapResp = await esReq(src, 'GET', '/' + S.selIndex);
+        const def = mapResp[S.selIndex] || mapResp[Object.keys(mapResp)[0]] || {};
+        const createBody = {};
+        if (def.mappings) createBody.mappings = def.mappings;
+        if (def.settings?.index) {
+          const excl = new Set(['creation_date','uuid','version','provided_name','lifecycle','history']);
+          const safe = {};
+          for (const [k, v] of Object.entries(def.settings.index)) {
+            if (!excl.has(k)) safe[k] = v;
+          }
+          if (Object.keys(safe).length) createBody.settings = { index: safe };
+        }
+        await esReq(tgt, 'PUT', '/' + tgtIdx, createBody);
+        addLog('Created "' + tgtIdx + '" with source mapping.', 'ok');
+      } else {
+        addLog('Target index "' + tgtIdx + '" already exists, skipping creation.', 'inf');
+      }
+    } catch (e) {
+      addLog('Warning: mapping copy failed (' + e.message + '), continuing…', 'err');
+    }
+  }
+
+  // Scroll via search_after
+  let searchAfter = null;
+  let done = false;
+
+  try {
+    while (!done && !S.abort) {
+      while (S.paused && !S.abort) await sleep(150);
+      if (S.abort) break;
+
+      const remaining   = maxDocs - S.copied;
+      const currentSize = Math.min(batchSize, remaining);
+      if (currentSize <= 0) { done = true; break; }
+
+      const body = { query, size: currentSize, sort: [{ _doc: 'asc' }] };
+      if (searchAfter) body.search_after = searchAfter;
+
+      const resp = await esReq(src, 'POST', '/' + S.selIndex + '/_search', body);
+      const hits = resp.hits?.hits || [];
+      if (!hits.length) { done = true; break; }
+
+      // Build NDJSON bulk payload
+      let ndjson = '';
+      for (const h of hits) {
+        const meta = { _index: tgtIdx };
+        if (preserveIds) meta._id = h._id;
+        ndjson += JSON.stringify({ index: meta }) + '\n' + JSON.stringify(h._source) + '\n';
+      }
+
+      const bulkResp = await esBulk(tgt, ndjson);
+      if (bulkResp.errors) {
+        const errs = (bulkResp.items || []).filter(i => i.index?.error);
+        S.errors += errs.length;
+        const good = hits.length - errs.length;
+        S.copied += good;
+        if (errs.length) {
+          const first = errs[0].index.error;
+          addLog('Bulk errors in batch: ' + errs.length + '. First: ' + (first.reason || JSON.stringify(first)).slice(0, 120), 'err');
+        }
+      } else {
+        S.copied += hits.length;
+      }
+
+      searchAfter = hits[hits.length - 1].sort;
+      updateStats();
+      if (hits.length < currentSize || S.copied >= maxDocs) done = true;
+    }
+  } catch (e) {
+    addLog('Error during copy: ' + e.message, 'err');
+  }
+
+  // Finalize
+  S.running = false;
+  pauseBtn.disabled = true;
+  stopBtn.disabled  = true;
+  document.getElementById('btn-new').style.display = 'inline-flex';
+
+  const fill = document.getElementById('progress-fill');
+  const elapsed = ((Date.now() - S.t0) / 1000).toFixed(1);
+
+  if (S.abort) {
+    fill.classList.add('stopped');
+    addLog('Stopped. Copied ' + fmt(S.copied) + ' / ' + fmt(S.total) + ' docs.', 'err');
+    document.getElementById('ssum-4').textContent = fmt(S.copied) + ' copied (stopped)';
+  } else {
+    fill.classList.add(S.errors ? 'errored' : 'done');
+    document.getElementById('prog-eta').textContent = 'Elapsed ' + elapsed + 's';
+    const summary = fmt(S.copied) + ' docs in ' + elapsed + 's' + (S.errors ? ', ' + fmt(S.errors) + ' errors' : '');
+    addLog('Done! ' + summary, 'ok');
+    document.getElementById('ssum-4').textContent = summary;
+  }
+  updateStats();
+}
+
+function handlePause() {
+  if (!S.running) return;
+  S.paused = !S.paused;
+  document.getElementById('btn-pause').innerHTML = S.paused ? '&#9654; Resume' : '&#9646;&#9646; Pause';
+  addLog(S.paused ? 'Paused.' : 'Resumed.');
+}
+
+function handleStop() {
+  S.abort = true;
+  S.paused = false;
+  document.getElementById('btn-stop').disabled = true;
+  addLog('Stop requested…');
+}
+
+function handleNewCopy() {
+  // Reset step 4 UI
+  const fill = document.getElementById('progress-fill');
+  fill.style.width = '0%';
+  fill.className = 'progress-fill';
+  document.getElementById('prog-pct').textContent = '0%';
+  document.getElementById('prog-eta').textContent = '';
+  document.getElementById('log-area').innerHTML = '';
+  document.getElementById('btn-new').style.display = 'none';
+  ['stat-total','stat-speed'].forEach(id => document.getElementById(id).textContent = '—');
+  ['stat-copied','stat-errors'].forEach(id => document.getElementById(id).textContent = '0');
+  document.getElementById('ssum-4').textContent = '';
+
+  // Reset step 4 badge
+  const s4 = document.getElementById('step-4');
+  s4.classList.remove('done');
+  document.getElementById('snum-4').textContent = '4';
+
+  // Reset step 3 badge + filter state
+  const s3 = document.getElementById('step-3');
+  s3.classList.remove('done');
+  document.getElementById('snum-3').textContent = '3';
+  document.getElementById('ssum-3').textContent = '';
+  document.getElementById('preview-area').style.display = 'none';
+  S.criteria = [];
+  renderCriteria();
+  setFilterMode('simple');
+  setTimeShortcut('none');
+  // reset count bar
+  const cv = document.getElementById('live-count-val');
+  cv.textContent = '—'; cv.className = '';
+  document.getElementById('live-count-spinner').style.display = 'none';
+
+  unlockAndGo(3);
+  refreshCount();
+}
+
+// ─────────────────────────────────────────────
+// UTILS
+// ─────────────────────────────────────────────
+function val(id)     { return document.getElementById(id).value.trim(); }
+function checked(id) { return document.getElementById(id).checked; }
+
+function showErr(id, msg) {
+  document.getElementById(id).innerHTML = '<div class="alert alert-error">&#9888; ' + esc(msg) + '</div>';
+}
+function clearErr(id) { document.getElementById(id).innerHTML = ''; }
+
+function setBtn(btn, html, disabled) {
+  btn.innerHTML = html;
+  btn.disabled = disabled;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmt(n) {
+  if (n == null || n === '') return '—';
+  return Number(n).toLocaleString();
+}
+
+function fmtDur(s) {
+  if (s < 60) return s + 's';
+  return Math.floor(s/60) + 'm ' + (s%60) + 's';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
